@@ -39,7 +39,6 @@ class _GameScreenState extends State<GameScreen> {
         .map((row) => List<GemType>.from(row))
         .toList();
 
-    // Baslangicta test icin hazir 3lu eslesme firsatlari
     freshBoard[2][1] = GemType.ruby;
     freshBoard[2][2] = GemType.ruby;
     freshBoard[3][3] = GemType.ruby;
@@ -72,7 +71,6 @@ class _GameScreenState extends State<GameScreen> {
       pass++;
       final Set<String> matchedKeys = <String>{};
 
-      // Yatay 3+ eslesme kontrolu
       for (int r = 0; r < 8; r++) {
         int c = 0;
         while (c < 8) {
@@ -90,7 +88,6 @@ class _GameScreenState extends State<GameScreen> {
         }
       }
 
-      // Dikey 3+ eslesme kontrolu
       for (int c = 0; c < 8; c++) {
         int r = 0;
         while (r < 8) {
@@ -114,7 +111,6 @@ class _GameScreenState extends State<GameScreen> {
 
       totalMatched += matchedKeys.length;
 
-      // Eslesenleri temizle, usttekileri kaydir ve yeni tas uret
       for (int c = 0; c < 8; c++) {
         final List<GemType> remaining = <GemType>[];
         for (int r = 0; r < 8; r++) {
@@ -239,138 +235,224 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final double progress = widget.level.targetScore > 0
         ? (_score / widget.level.targetScore).clamp(0.0, 1.0)
         : 0.0;
+
+    final List<Color> bgColors = isDark
+        ? const [Color(0xFF1A103D), Color(0xFF28194E), Color(0xFF1B2B4B)]
+        : const [Color(0xFF29B6F6), Color(0xFF81D4FA), Color(0xFFF8BBD0)];
+
+    final Color hudBg =
+        isDark ? const Color(0xFF3A1D3D) : const Color(0xFFFFE4EE);
+    final Color hudText =
+        isDark ? const Color(0xFFFFC1E3) : const Color(0xFF6A1B4D);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.level.title),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Card(
-              color: colorScheme.primaryContainer,
-              child: Padding(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: bgColors,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: hudBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFF06292),
+                    width: 2.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _StatItem(label: 'Skor', value: '$_score'),
-                        _StatItem(
+                        _CandyStat(
+                          label: 'Skor',
+                          value: '$_score',
+                          textColor: hudText,
+                        ),
+                        _CandyStat(
                           label: 'Hedef',
                           value: '${widget.level.targetScore}',
+                          textColor: hudText,
                         ),
-                        _StatItem(label: 'Hamle', value: '$_movesLeft'),
+                        _CandyStat(
+                          label: 'Hamle',
+                          value: '$_movesLeft',
+                          textColor: hudText,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 12,
+                              backgroundColor: const Color(0xFF3E2753),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFFFFCA28),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.star,
+                          color: Color(0xFFFFB300),
+                          size: 22,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: colorScheme.outlineVariant),
-                    ),
-                    child: GridView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: 64,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 8,
+              const SizedBox(height: 12),
+              Expanded(
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC1E3A5F),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFF90CAF9),
+                          width: 3,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x55000000),
+                            blurRadius: 12,
+                            offset: Offset(0, 5),
+                          ),
+                        ],
                       ),
-                      itemBuilder: (context, index) {
-                        final int row = index ~/ 8;
-                        final int col = index % 8;
-                        final bool isSelected =
-                            _selectedRow == row && _selectedCol == col;
-                        return GemTile(
-                          gem: _board[row][col],
-                          isSelected: isSelected,
-                          onTap: () => _onTileTap(row, col),
-                        );
-                      },
+                      child: GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: 64,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 8,
+                        ),
+                        itemBuilder: (context, index) {
+                          final int row = index ~/ 8;
+                          final int col = index % 8;
+                          final bool isSelected =
+                              _selectedRow == row && _selectedCol == col;
+                          return GemTile(
+                            gem: _board[row][col],
+                            isSelected: isSelected,
+                            isEvenCell: (row + col) % 2 == 0,
+                            onTap: () => _onTileTap(row, col),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _startNewGame,
-                    icon: const Icon(Icons.replay),
-                    label: const Text('Yeniden Başlat'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _startNewGame,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF43A047),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.replay),
+                      label: const Text(
+                        'Yeniden Başlat',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.exit_to_app),
-                    label: const Text('Çık'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFFD81B60),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.exit_to_app),
+                      label: const Text(
+                        'Çık',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _StatItem extends StatelessWidget {
+class _CandyStat extends StatelessWidget {
   final String label;
   final String value;
+  final Color textColor;
 
-  const _StatItem({
+  const _CandyStat({
     required this.label,
     required this.value,
+    required this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         Text(
           label,
           style: TextStyle(
             fontSize: 12,
-            color: colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.w600,
+            color: textColor,
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: colorScheme.onPrimaryContainer,
+            color: textColor,
           ),
         ),
       ],
