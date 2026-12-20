@@ -59,15 +59,44 @@ class _CevherixAppState extends State<CevherixApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0E6B73),
+          seedColor: const Color(0xFFE91E63),
+          primary: const Color(0xFFD81B60),
+          secondary: const Color(0xFF00ACC1),
           brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFFFF5F8),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFD81B60),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          elevation: 0,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFD81B60),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: Color(0xFFFFE4EE),
+          indicatorColor: Color(0xFFF48FB1),
         ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0E6B73),
+          seedColor: const Color(0xFFE91E63),
           brightness: Brightness.dark,
+        ),
+        scaffoldBackgroundColor: const Color(0xFF1A1128),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF2D1947),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          elevation: 0,
         ),
         useMaterial3: true,
       ),
