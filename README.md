@@ -1,5 +1,5 @@
 # Cevherix
-
+> **Canlı Web Demo (Kurulumsuz İncele / Oyna):** [https://mahmutsamicakallioglu.github.io/Cevherix/](https://mahmutsamicakallioglu.github.io/Cevherix/)
 Seviye tabanlı 3'lü eşleştirme (Match-3) bulmaca oyunu ve skor takip uygulaması.
 
 ## Grup Bilgileri — Cevher Bilişim
