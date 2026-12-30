@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/gem_type.dart';
 import '../models/level_model.dart';
+import '../providers/game_state_provider.dart';
 
 class LevelDetailScreen extends StatelessWidget {
   final LevelModel level;
@@ -16,6 +18,7 @@ class LevelDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final liveLevel = context.watch<GameStateProvider>().levelById(level.id);
     const previewGems = [
       GemType.ruby,
       GemType.sapphire,
@@ -24,7 +27,7 @@ class LevelDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(level.title),
+        title: Text(liveLevel.title),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -56,7 +59,7 @@ class LevelDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    level.title,
+                    liveLevel.title,
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -66,7 +69,7 @@ class LevelDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    level.subtitle,
+                    liveLevel.subtitle,
                     style: TextStyle(
                       color: colorScheme.onPrimaryContainer,
                     ),
@@ -79,35 +82,27 @@ class LevelDetailScreen extends StatelessWidget {
             _DetailInfoTile(
               icon: Icons.flag,
               label: 'Hedef Puan',
-              value: '${level.targetScore} puan',
+              value: '${liveLevel.targetScore} puan',
             ),
             const SizedBox(height: 10),
             _DetailInfoTile(
               icon: Icons.swap_horiz,
               label: 'Hamle Sınırı',
-              value: '${level.maxMoves} hamle',
+              value: '${liveLevel.maxMoves} hamle',
             ),
             const SizedBox(height: 10),
             _DetailInfoTile(
               icon: Icons.emoji_events,
               label: 'Kişisel Rekor',
-              value: level.bestScore > 0
-                  ? '${level.bestScore} puan (${level.stars} ★)'
+              value: liveLevel.bestScore > 0
+                  ? '${liveLevel.bestScore} puan (${liveLevel.stars} ★)'
                   : 'Henüz oynanmadı',
             ),
             const Spacer(),
             ElevatedButton.icon(
               onPressed: () {
                 if (onStartGame != null) {
-                  onStartGame!(context, level);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Oyun ekranı son birleştirmede bağlanacaktır.',
-                      ),
-                    ),
-                  );
+                  onStartGame!(context, liveLevel);
                 }
               },
               style: ElevatedButton.styleFrom(

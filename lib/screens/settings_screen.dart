@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/score_entry.dart';
-import '../services/mock_data.dart';
+import '../providers/game_state_provider.dart';
 
 class SettingsScreen extends StatefulWidget {
   final String initialPlayerName;
@@ -24,14 +24,12 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  bool _soundEnabled = true;
-  late bool _darkMode;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.initialPlayerName);
-    _darkMode = widget.isDarkMode;
+    final currentName = context.read<GameStateProvider>().playerName;
+    _nameController = TextEditingController(text: currentName);
   }
 
   @override
@@ -43,10 +41,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _saveName() {
     if (_formKey.currentState?.validate() ?? false) {
       final newName = _nameController.text.trim();
+      context.read<GameStateProvider>().updatePlayerName(newName);
       widget.onPlayerNameChanged?.call(newName);
       FocusScope.of(context).unfocus();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Oyuncu adı kaydedildi: $newName')),
+        SnackBar(content: Text('Oyuncu adı güncellendi: $newName')),
       );
     }
   }
@@ -54,7 +53,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final List<MatchHistoryItem> matches = MockData.recentMatches;
+    final gameState = context.watch<GameStateProvider>();
+    final matches = gameState.recentMatches;
 
     return Scaffold(
       appBar: AppBar(
@@ -105,23 +105,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: const Text('Ses Efektleri'),
                     subtitle: const Text('Eşleşme ve buton sesleri'),
                     secondary: const Icon(Icons.volume_up),
-                    value: _soundEnabled,
-                    onChanged: (value) {
-                      setState(() {
-                        _soundEnabled = value;
-                      });
-                    },
+                    value: gameState.soundEnabled,
+                    onChanged: (value) =>
+                        context.read<GameStateProvider>().setSoundEnabled(value),
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
                     title: const Text('Karanlık Mod'),
                     subtitle: const Text('Uygulama temasını değiştir'),
                     secondary: const Icon(Icons.dark_mode),
-                    value: _darkMode,
+                    value: gameState.isDarkMode,
                     onChanged: (value) {
-                      setState(() {
-                        _darkMode = value;
-                      });
+                      context.read<GameStateProvider>().setDarkMode(value);
                       widget.onDarkModeChanged?.call(value);
                     },
                   ),
@@ -130,7 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Son Oyunlarım (Geçmiş)',
+              'Son Oyunlarım (${matches.length} Kayıt)',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,

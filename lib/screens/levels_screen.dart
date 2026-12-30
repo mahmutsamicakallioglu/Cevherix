@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/level_model.dart';
-import '../services/mock_data.dart';
+import '../providers/game_state_provider.dart';
 import '../widgets/level_card.dart';
 import 'level_detail_screen.dart';
 
@@ -18,10 +19,8 @@ class LevelsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final int totalStars = MockData.levels.fold<int>(
-      0,
-      (sum, level) => sum + level.stars,
-    );
+    final gameState = context.watch<GameStateProvider>();
+    final levels = gameState.levels;
 
     return Scaffold(
       appBar: AppBar(
@@ -40,14 +39,14 @@ class LevelsScreen extends StatelessWidget {
                   child: const Icon(Icons.diamond),
                 ),
                 title: Text(
-                  'Oyuncu: $playerName',
+                  'Oyuncu: ${gameState.playerName}',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onPrimaryContainer,
                   ),
                 ),
                 subtitle: Text(
-                  'Toplam Yıldız: $totalStars ★',
+                  'Toplam Yıldız: ${gameState.totalStars} ★  •  Favori Rakip: ${gameState.favoritePlayersCount}',
                   style: TextStyle(color: colorScheme.onPrimaryContainer),
                 ),
               ),
@@ -55,9 +54,9 @@ class LevelsScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Expanded(
               child: ListView.builder(
-                itemCount: MockData.levels.length,
+                itemCount: levels.length,
                 itemBuilder: (context, index) {
-                  final level = MockData.levels[index];
+                  final level = levels[index];
                   return LevelCard(
                     level: level,
                     onTap: () {
