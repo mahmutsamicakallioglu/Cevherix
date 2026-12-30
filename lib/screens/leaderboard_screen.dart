@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/score_entry.dart';
 import '../providers/game_state_provider.dart';
 import '../providers/leaderboard_provider.dart';
+import '../widgets/api_state_widgets.dart';
+import 'player_detail_screen.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -33,7 +35,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   void _openPlayerDetail(BuildContext context, ScoreEntry player) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _LeaderboardPlayerDetailView(initialPlayer: player),
+        builder: (_) => PlayerDetailScreen(initialPlayer: player),
       ),
     );
   }
@@ -50,6 +52,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       appBar: AppBar(
         title: const Text('Global Skor Tablosu'),
         actions: [
+          IconButton(
+            tooltip: 'HTTP 503 Hata Durumunu Test Et',
+            icon: const Icon(Icons.wifi_off),
+            onPressed: provider.status == ApiLoadStatus.loading
+                ? null
+                : () => context.read<LeaderboardProvider>().testHttp503Error(),
+          ),
           IconButton(
             tooltip: 'Sunucudan Yenile',
             icon: const Icon(Icons.refresh),
@@ -138,7 +147,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     provider.onlyFavorites
                         ? Icons.favorite
                         : Icons.favorite_border,
-                    size: 18,
+                        size: 18,
                   ),
                   label: Text('Favoriler (${gameState.favoritePlayersCount})'),
                   onSelected: (_) =>
@@ -170,60 +179,39 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     if (provider.status == ApiLoadStatus.loading) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 12),
-            Text('Oyuncu verileri REST API üzerinden yükleniyor...'),
-          ],
-        ),
+      return const ApiLoadingWidget(
+        message: 'Oyuncu verileri REST API üzerinden yükleniyor...',
       );
     }
 
     if (provider.status == ApiLoadStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off, size: 50, color: colorScheme.error),
-              const SizedBox(height: 12),
-              Text(
-                provider.errorMessage ??
-                    'Skor tablosu alınamadı. Bağlantınızı kontrol edin.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                onPressed: () =>
-                    context.read<LeaderboardProvider>().refreshAll(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Tekrar Dene'),
-              ),
-            ],
-          ),
-        ),
+      return ApiErrorRetryWidget(
+        message: provider.errorMessage ??
+            'Skor tablosu alınamadı. Bağlantınızı kontrol edin.',
+        onRetry: () => context.read<LeaderboardProvider>().refreshAll(),
       );
     }
 
     if (provider.status == ApiLoadStatus.empty || visibleList.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off, size: 48, color: colorScheme.outline),
-            const SizedBox(height: 10),
-            Text(
-              provider.onlyFavorites
-                  ? 'Henüz favori rakip eklemediniz.'
-                  : 'Aramaya uygun oyuncu bulunamadı.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return ApiEmptyWidget(
+        message: provider.onlyFavorites
+            ? 'Henüz favori rakip eklemediniz.'
+            : 'Aramaya uygun oyuncu bulunamadı.',
+        actionLabel: (_searchController.text.isNotEmpty || provider.onlyFavorites)
+            ? 'Filtreleri Temizle'
+            : null,
+        onAction: (_searchController.text.isNotEmpty || provider.onlyFavorites)
+            ? () {
+                if (_searchController.text.isNotEmpty) {
+                  _searchController.clear();
+                  context.read<LeaderboardProvider>().onSearchChanged('');
+                }
+                if (provider.onlyFavorites) {
+                  context.read<LeaderboardProvider>().toggleOnlyFavorites();
+                }
+                setState(() {});
+              }
+            : null,
       );
     }
 
@@ -321,144 +309,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _LeaderboardPlayerDetailView extends StatefulWidget {
-  final ScoreEntry initialPlayer;
-
-  const _LeaderboardPlayerDetailView({required this.initialPlayer});
-
-  @override
-  State<_LeaderboardPlayerDetailView> createState() =>
-      _LeaderboardPlayerDetailViewState();
-}
-
-class _LeaderboardPlayerDetailViewState
-    extends State<_LeaderboardPlayerDetailView> {
-  late Future<ScoreEntry> _detailFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadDetail();
-  }
-
-  void _loadDetail() {
-    _detailFuture = context
-        .read<LeaderboardProvider>()
-        .fetchPlayerDetail(widget.initialPlayer.id);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.initialPlayer.playerName)),
-      body: FutureBuilder<ScoreEntry>(
-        future: _detailFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: colorScheme.error),
-                    const SizedBox(height: 12),
-                    Text(snapshot.error.toString(), textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      onPressed: () => setState(_loadDetail),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Tekrar Dene'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final player = (snapshot.data ?? widget.initialPlayer).copyWith(
-            rank: widget.initialPlayer.rank,
-          );
-
-          return Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  color: colorScheme.primaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        if (player.avatarUrl != null &&
-                            player.avatarUrl!.isNotEmpty)
-                          ClipOval(
-                            child: Image.network(
-                              player.avatarUrl!,
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
-                                  const Icon(Icons.person, size: 64),
-                            ),
-                          ),
-                        const SizedBox(height: 10),
-                        Text(
-                          player.playerName,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text('@${player.username} • ${player.country}'),
-                        const SizedBox(height: 8),
-                        Text(
-                          '#${player.rank} • ${player.score} puan • Seviye ${player.highestLevel}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (player.email != null && player.email!.isNotEmpty)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('E-posta (API Detay Verisi)'),
-                      subtitle: Text(player.email!),
-                    ),
-                  ),
-                const Spacer(),
-                Consumer<GameStateProvider>(
-                  builder: (context, gameState, _) {
-                    final isFav = gameState.isFavoritePlayer(player.id);
-                    return ElevatedButton.icon(
-                      onPressed: () => gameState.toggleFavoritePlayer(player.id),
-                      icon: Icon(
-                        isFav ? Icons.favorite : Icons.favorite_border,
-                      ),
-                      label: Text(
-                        isFav
-                            ? 'Favori Rakiplerden Çıkar'
-                            : 'Favori Rakip Olarak Ekle',
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 }

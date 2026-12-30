@@ -128,6 +128,22 @@ class LeaderboardProvider extends ChangeNotifier {
     return _apiService.fetchPlayerDetail(userId);
   }
 
+  Future<void> testHttp503Error() async {
+    _status = ApiLoadStatus.loading;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await _apiService.triggerServerErrorCheck();
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _status = ApiLoadStatus.error;
+    } catch (_) {
+      _errorMessage = 'Sunucu hata testi sırasında bağlantı hatası oluştu.';
+      _status = ApiLoadStatus.error;
+    }
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();

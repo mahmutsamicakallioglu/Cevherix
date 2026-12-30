@@ -89,6 +89,12 @@ class CevherixApiService {
     return DailyQuest.fromJson(data);
   }
 
+  /// GET /http/503 — Hata ve Tekrar Dene akisini gercek HTTP 503 yaniti ile dogrular.
+  Future<void> triggerServerErrorCheck() async {
+    final uri = Uri.https('dummyjson.com', '/http/503');
+    await _getJsonMap(uri);
+  }
+
   Future<Map<String, dynamic>> _getJsonMap(Uri uri) async {
     try {
       final response = await _client.get(uri).timeout(_timeout);
