@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'models/level_model.dart';
+import 'providers/game_state_provider.dart';
+import 'providers/leaderboard_provider.dart';
 import 'screens/game_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/levels_screen.dart';
@@ -10,17 +13,34 @@ void main() {
   runApp(const CevherixApp());
 }
 
-class CevherixApp extends StatefulWidget {
+class CevherixApp extends StatelessWidget {
   const CevherixApp({super.key});
 
   @override
-  State<CevherixApp> createState() => _CevherixAppState();
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameStateProvider>(
+          create: (_) => GameStateProvider(),
+        ),
+        ChangeNotifierProvider<LeaderboardProvider>(
+          create: (_) => LeaderboardProvider(),
+        ),
+      ],
+      child: const _CevherixRoot(),
+    );
+  }
 }
 
-class _CevherixAppState extends State<CevherixApp> {
+class _CevherixRoot extends StatefulWidget {
+  const _CevherixRoot();
+
+  @override
+  State<_CevherixRoot> createState() => _CevherixRootState();
+}
+
+class _CevherixRootState extends State<_CevherixRoot> {
   int _selectedIndex = 0;
-  bool _isDarkMode = false;
-  String _playerName = 'CevherUsta';
 
   void _openGame(BuildContext context, LevelModel level) {
     Navigator.of(context).push(
@@ -32,25 +52,21 @@ class _CevherixAppState extends State<CevherixApp> {
 
   @override
   Widget build(BuildContext context) {
+    final gameState = context.watch<GameStateProvider>();
+
     final List<Widget> pages = [
       LevelsScreen(
-        playerName: _playerName,
+        playerName: gameState.playerName,
         onStartGame: _openGame,
       ),
       const LeaderboardScreen(),
       SettingsScreen(
-        initialPlayerName: _playerName,
-        isDarkMode: _isDarkMode,
-        onDarkModeChanged: (value) {
-          setState(() {
-            _isDarkMode = value;
-          });
-        },
-        onPlayerNameChanged: (newName) {
-          setState(() {
-            _playerName = newName;
-          });
-        },
+        initialPlayerName: gameState.playerName,
+        isDarkMode: gameState.isDarkMode,
+        onDarkModeChanged: (value) =>
+            context.read<GameStateProvider>().setDarkMode(value),
+        onPlayerNameChanged: (newName) =>
+            context.read<GameStateProvider>().updatePlayerName(newName),
       ),
     ];
 
@@ -100,7 +116,7 @@ class _CevherixAppState extends State<CevherixApp> {
         ),
         useMaterial3: true,
       ),
-      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: gameState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: Scaffold(
         body: IndexedStack(
           index: _selectedIndex,
@@ -120,8 +136,8 @@ class _CevherixAppState extends State<CevherixApp> {
               label: 'Seviyeler',
             ),
             NavigationDestination(
-              icon: Icon(Icons.emoji_events_outlined),
-              selectedIcon: Icon(Icons.emoji_events),
+              icon: Icon(Icons.leaderboard_outlined),
+              selectedIcon: Icon(Icons.leaderboard),
               label: 'Skorlar',
             ),
             NavigationDestination(

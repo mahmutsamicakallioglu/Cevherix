@@ -18,4 +18,26 @@ class LevelModel {
     required this.stars,
     required this.isUnlocked,
   });
+
+  LevelModel copyWith({
+    int? id,
+    String? title,
+    String? subtitle,
+    int? targetScore,
+    int? maxMoves,
+    int? bestScore,
+    int? stars,
+    bool? isUnlocked,
+  }) {
+    return LevelModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      targetScore: targetScore ?? this.targetScore,
+      maxMoves: maxMoves ?? this.maxMoves,
+      bestScore: bestScore ?? this.bestScore,
+      stars: stars ?? this.stars,
+      isUnlocked: isUnlocked ?? this.isUnlocked,
+    );
+  }
 }
