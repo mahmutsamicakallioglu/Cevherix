@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/gem_type.dart';
 import '../models/level_model.dart';
+import '../providers/game_state_provider.dart';
 import '../services/mock_data.dart';
 import '../widgets/gem_tile.dart';
 
@@ -60,6 +62,21 @@ class _GameScreenState extends State<GameScreen> {
     } else {
       applyReset();
     }
+  }
+
+  void _shuffleBoard() {
+    if (_gameFinished || _movesLeft <= 1) return;
+    setState(() {
+      final flat = _board.expand((row) => row).toList()..shuffle(_random);
+      for (int r = 0; r < 8; r++) {
+        for (int c = 0; c < 8; c++) {
+          _board[r][c] = flat[r * 8 + c];
+        }
+      }
+      _selectedRow = null;
+      _selectedCol = null;
+      _movesLeft--;
+    });
   }
 
   int _clearMatchesAndRefill() {
@@ -195,6 +212,12 @@ class _GameScreenState extends State<GameScreen> {
             ? 3
             : (_score >= widget.level.targetScore * 1.2 ? 2 : 1));
 
+    context.read<GameStateProvider>().recordMatchResult(
+          level: widget.level,
+          score: _score,
+          stars: earnedStars,
+        );
+
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -236,6 +259,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final String playerName = context.watch<GameStateProvider>().playerName;
     final double progress = widget.level.targetScore > 0
         ? (_score / widget.level.targetScore).clamp(0.0, 1.0)
         : 0.0;
@@ -251,7 +275,14 @@ class _GameScreenState extends State<GameScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.level.title),
+        title: Text('${widget.level.title} • $playerName'),
+        actions: [
+          IconButton(
+            tooltip: 'Tahtayı Karıştır (-1 Hamle)',
+            onPressed: _shuffleBoard,
+            icon: const Icon(Icons.shuffle),
+          ),
+        ],
       ),
       body: Container(
         decoration: BoxDecoration(
